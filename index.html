@@ -58,6 +58,39 @@
 
   .paid-btn:hover { background: #1b5e20; }
 
+  .print-btn:disabled, .paid-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Owner / Agent picker */
+  .bill-picker {
+    display: none;
+    background: #fff;
+    border: 2px solid #2c4a6e;
+    border-radius: 4px;
+    padding: 16px;
+    margin-bottom: 16px;
+    font-family: 'Arial', sans-serif;
+  }
+  .bill-picker.show { display: block; }
+  .pick-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #2c4a6e; margin-bottom: 10px;
+  }
+  .pick-row { display: flex; gap: 10px; }
+  .pick-btn {
+    flex: 1; padding: 12px; background: #fff; border: 2px solid #b8c4d2;
+    border-radius: 3px; cursor: pointer; text-align: left;
+    font-family: 'Arial', sans-serif; color: #1a2a3a;
+  }
+  .pick-btn.selected { border-color: #2c4a6e; background: #e8f0f9; }
+  .pick-btn.selected .pick-role::after { content: ' ✓'; }
+  .pick-role {
+    display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #7a8fa6; margin-bottom: 4px;
+  }
+  .pick-name { display: block; font-size: 15px; font-weight: 700; }
+  .pick-hint { font-size: 12px; color: #b3261e; margin-top: 10px; }
+  .inv-meta-sub.needs-pick, .needs-pick { color: #b3261e; font-style: italic; }
+
   .unpaid-btn {
     flex: 1;
     padding: 14px;
@@ -311,7 +344,7 @@
     }
     html { height: auto !important; }
     body { height: auto !important; min-height: 0 !important; background: white; padding: 0; margin: 0; }
-    .print-bar { display: none !important; }
+    .print-bar, .bill-picker { display: none !important; }
     .app-wrapper { max-width: 100%; }
     .invoice-doc {
       box-shadow: none;
@@ -329,6 +362,7 @@
   }
 
   @media (max-width: 500px) {
+    .pick-row { flex-direction: column; }
     .invoice-doc { padding: 24px; }
     .inv-meta { grid-template-columns: 1fr 1fr; }
     .inv-title { font-size: 30px; }
@@ -342,8 +376,21 @@
 
   <div id="error-area"></div>
 
+  <div class="bill-picker" id="bill-picker">
+    <div class="pick-title">Who is this invoice for?</div>
+    <div class="pick-row">
+      <button class="pick-btn" id="pick-owner" onclick="pickBillTo('owner')">
+        <span class="pick-role">Owner</span><span class="pick-name" id="pick-owner-name"></span>
+      </button>
+      <button class="pick-btn" id="pick-agent" onclick="pickBillTo('agent')">
+        <span class="pick-role">Agent</span><span class="pick-name" id="pick-agent-name"></span>
+      </button>
+    </div>
+    <div class="pick-hint" id="pick-hint">Pick one to unlock Print and Mark as Paid.</div>
+  </div>
+
   <div class="print-bar">
-    <button class="print-btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+    <button class="print-btn" id="print-btn" onclick="window.print()">🖨 Print / Save as PDF</button>
     <button class="paid-btn" id="paid-btn" onclick="markPaid()">✓ Mark as Paid</button>
   </div>
 
@@ -465,7 +512,43 @@
   const description = `TISH Inspection @ ${address}`;
 
   document.getElementById('out-date').textContent        = p.date || '';
-  document.getElementById('out-owner').textContent       = p.owner || '';
+
+  // ---- Who is this invoice for? Owner (col H) or Agent (col K) ----
+  const ownerName  = (p.owner || '').trim();
+  const agentName  = (p.agent || '').trim();
+  const choiceMode = ('agent' in p);   // new-style link sends both names
+
+  function setButtonsEnabled(on) {
+    document.getElementById('print-btn').disabled = !on;
+    document.getElementById('paid-btn').disabled  = !on;
+  }
+
+  function pickBillTo(which) {
+    const out = document.getElementById('out-owner');
+    out.textContent = (which === 'owner') ? ownerName : agentName;
+    out.classList.remove('needs-pick');
+    document.getElementById('pick-owner').classList.toggle('selected', which === 'owner');
+    document.getElementById('pick-agent').classList.toggle('selected', which === 'agent');
+    document.getElementById('pick-hint').style.display = 'none';
+    setButtonsEnabled(true);
+  }
+
+  (function initBillTo() {
+    const out = document.getElementById('out-owner');
+    if (!choiceMode) { out.textContent = ownerName; return; }   // old links work as before
+    const same = ownerName.toLowerCase() === agentName.toLowerCase();
+    if (ownerName && agentName && !same) {
+      // Both filled in and different: must pick one
+      document.getElementById('pick-owner-name').textContent = ownerName;
+      document.getElementById('pick-agent-name').textContent = agentName;
+      document.getElementById('bill-picker').classList.add('show');
+      out.textContent = '\u2191 Choose who this is for';
+      out.classList.add('needs-pick');
+      setButtonsEnabled(false);
+    } else {
+      out.textContent = ownerName || agentName;                 // only one name: nothing to choose
+    }
+  })();
   document.getElementById('out-invoice-num').textContent = p.inv || '';
   document.getElementById('out-description').textContent = description;
   document.getElementById('out-price').textContent       = formatCurrency(p.price);
