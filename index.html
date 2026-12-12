@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="format-detection" content="telephone=no">
 <title>Blue Sky Inspections — Invoice</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -357,8 +358,11 @@
     .inv-title-row { margin-bottom: 20px; padding-bottom: 16px; }
     .inv-meta { margin-bottom: 20px; }
     .inv-totals { margin-bottom: 20px; }
-    .inv-title { font-size: 32px; }
+    .inv-title { font-size: 32px !important; }
     .inv-company-name { font-size: 18px; }
+    .inv-meta { grid-template-columns: 1fr 1fr 1fr !important; }
+    .paid-stamp { top: 80px !important; right: 60px !important; }
+    .paid-stamp-text { font-size: 36px !important; }
   }
 
   @media (max-width: 500px) {
